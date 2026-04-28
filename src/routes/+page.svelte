@@ -75,6 +75,28 @@
     }
   }
 
+  // Alterna el estado de favorito de una película
+  async function handleToggle(id: string) {
+    feedbackMessage = null;
+    moviesStore.clearError();
+
+    const ok = await moviesStore.toggleFavorite(id);
+    if (ok) {
+      feedbackMessage = { type: 'info', text: 'Favorito actualizado.' };
+    }
+  }
+
+  // Califica una película con un rating
+  async function handleRate(movie: Movie, rating: number) {
+    feedbackMessage = null;
+    moviesStore.clearError();
+
+    const ok = await moviesStore.rateMovie(movie, rating);
+    if (ok) {
+      feedbackMessage = { type: 'info', text: 'Calificación actualizada.' };
+    }
+  }
+
   // Abre el modo edición con los datos de la tarjeta seleccionada.
   function handleEdit(movie: Movie) {
     editingMovie = movie;
@@ -119,7 +141,7 @@
       {:else}
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {#each moviesStore.movies as movie (movie.id)}
-            <MovieCard {movie} ondelete={handleDelete} onedit={handleEdit} />
+            <MovieCard {movie} ondelete={handleDelete} onedit={handleEdit} ontoggle={handleToggle} onrate={handleRate} />
           {/each}
         </div>
       {/if}

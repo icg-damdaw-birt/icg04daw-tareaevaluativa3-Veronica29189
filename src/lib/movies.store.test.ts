@@ -17,6 +17,8 @@ vi.mock('./api.service', () => ({
     createMovie: vi.fn(),
     updateMovie: vi.fn(),
     deleteMovie: vi.fn(),
+    toggleFavorite: vi.fn(),
+    rateMovie: vi.fn(),
   }
 }));
 
@@ -218,6 +220,99 @@ describe('Movies Store (Svelte 5 Runes)', () => {
 
       expect(ok).toBe(false);
       expect(moviesStore.error).toBe('Forbidden');
+      expect(moviesStore.mutating).toBe(false);
+    });
+  });
+
+  // ─── toggleFavorite ────────────────────────────────────────────
+  describe('toggleFavorite()', () => {
+    it('debería actualizar el estado de favorito de una película', async () => {
+      vi.mocked(api.getMovies).mockResolvedValue([...mockMovies]);
+      await moviesStore.loadMovies();
+
+      const favoriteMovie: Movie = { id: '1', title: 'Inception', director: 'Christopher Nolan', year: 2010, isFavorite: true };
+      vi.mocked(api.toggleFavorite).mockResolvedValue(favoriteMovie);
+
+      const ok = await moviesStore.toggleFavorite('1');
+
+      expect(api.toggleFavorite).toHaveBeenCalledWith('1');
+      expect(ok).toBe(true);
+
+      const movie = moviesStore.movies.find(m => m.id === '1');
+      expect(movie?.isFavorite).toBe(true);
+    });
+
+    it('debería manejar error al cambiar favorito', async () => {
+      vi.mocked(api.toggleFavorite).mockRejectedValue(new Error('Not found'));
+
+      const ok = await moviesStore.toggleFavorite('999');
+
+      expect(ok).toBe(false);
+      expect(moviesStore.error).toBe('Not found');
+      expect(moviesStore.mutating).toBe(false);
+    });
+  });
+
+  // ─── rateMovie ─────────────────────────────────────────────────
+  describe('rateMovie()', () => {
+    it('debería calificar una película y actualizar el rating', async () => {
+      // ARRANGE: cargar película sin rating
+      vi.mocked(api.getMovies).mockResolvedValue([...mockMovies]);
+      await moviesStore.loadMovies();
+
+      // Verificar que la película no tiene rating inicial
+      const movie = moviesStore.movies.find(m => m.id === '1');
+      expect(movie?.rating).toBeUndefined();
+
+      // Mock de la API para devolver la película con rating
+      const ratedMovie: Movie = { 
+        id: '1', 
+        title: 'Inception', 
+        director: 'Christopher Nolan', 
+        year: 2010,
+        rating: 4 
+      };
+      vi.mocked(api.rateMovie).mockResolvedValue(ratedMovie);
+
+      // ACT
+      const ok = await moviesStore.rateMovie(movie!, 4);
+
+      // ASSERT
+      expect(api.rateMovie).toHaveBeenCalledWith('1', 4);
+      expect(ok).toBe(true);
+
+      const updatedMovie = moviesStore.movies.find(m => m.id === '1');
+      expect(updatedMovie?.rating).toBe(4);
+    });
+
+    it('debería devolver false si el rating está fuera de rango (0-5)', async () => {
+      vi.mocked(api.getMovies).mockResolvedValue([...mockMovies]);
+      await moviesStore.loadMovies();
+
+      const movie = moviesStore.movies.find(m => m.id === '1')!;
+
+      // Rating mayor a 5
+      const ok1 = await moviesStore.rateMovie(movie, 6);
+      expect(ok1).toBe(false);
+      expect(moviesStore.error).toBe('El rating debe estar entre 0 y 5');
+
+      // Rating menor a 0
+      const ok2 = await moviesStore.rateMovie(movie, -1);
+      expect(ok2).toBe(false);
+      expect(moviesStore.error).toBe('El rating debe estar entre 0 y 5');
+    });
+
+    it('debería manejar error al calificar una película', async () => {
+      vi.mocked(api.getMovies).mockResolvedValue([...mockMovies]);
+      await moviesStore.loadMovies();
+
+      const movie = moviesStore.movies.find(m => m.id === '1')!;
+      vi.mocked(api.rateMovie).mockRejectedValue(new Error('Server error'));
+
+      const ok = await moviesStore.rateMovie(movie, 3);
+
+      expect(ok).toBe(false);
+      expect(moviesStore.error).toBe('Server error');
       expect(moviesStore.mutating).toBe(false);
     });
   });
