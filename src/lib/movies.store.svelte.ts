@@ -83,6 +83,53 @@ export const moviesStore = {
     }
   },
 
+  // Alternar favorito
+  async toggleFavorite(id: string): Promise<boolean> {
+    mutating = true;
+    error = null;
+    try {
+      const updatedMovie = await api.toggleFavorite(id);
+      movies = movies.map(m => m.id === id ? updatedMovie : m);
+      return true;
+    } catch (err) {
+      error = err instanceof Error ? err.message : 'Error al cambiar favorito';
+      return false;
+    } finally {
+      mutating = false;
+    }
+  },
+
+  // Calificar película
+  async rateMovie(movie: Movie, rating: number): Promise<boolean> {
+    // Validar rating entre 0 y 5
+    if (rating < 0 || rating > 5) {
+      error = 'El rating debe estar entre 0 y 5';
+      return false;
+    }
+
+    mutating = true;
+    error = null;
+
+    // Optimistic update: guardar valor anterior
+    const previousRating = movie.rating;
+
+    // Aplicar cambio inmediatamente
+    movies = movies.map(m => m.id === movie.id ? { ...m, rating } : m);
+
+    try {
+      const updatedMovie = await api.rateMovie(movie.id, rating);
+      movies = movies.map(m => m.id === movie.id ? updatedMovie : m);
+      return true;
+    } catch (err) {
+      // Rollback en caso de error
+      movies = movies.map(m => m.id === movie.id ? { ...m, rating: previousRating } : m);
+      error = err instanceof Error ? err.message : 'Error al calificar película';
+      return false;
+    } finally {
+      mutating = false;
+    }
+  },
+
   // Limpiar estado completo
   reset() {
     movies = [];

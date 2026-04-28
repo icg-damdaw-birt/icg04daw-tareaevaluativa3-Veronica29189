@@ -6,12 +6,16 @@
     movie,
     showActions = true,
     ondelete,
-    onedit
+    onedit,
+    ontoggle,
+    onrate
   }: {
     movie: Movie;
     showActions?: boolean;
     ondelete?: (id: string) => void;
     onedit?: (movie: Movie) => void;
+    ontoggle?: (id: string) => void;
+    onrate?: (movie: Movie, rating: number) => void;
   } = $props();
 
   // Handlers: ejecutan callbacks del padre directamente
@@ -21,6 +25,14 @@
 
   function handleEdit() {
     onedit?.(movie);
+  }
+
+  function handleToggle() {
+    ontoggle?.(movie.id);
+  }
+
+  function handleRate(rating: number) {
+    onrate?.(movie, rating);
   }
 </script>
 
@@ -47,6 +59,45 @@
       {#if movie.year}
         <span>Año: {movie.year}</span>
       {/if}
+    </div>
+
+    <button
+      type="button"
+      class="mt-2 flex items-center gap-1 text-sm transition hover:text-red-500"
+      onclick={handleToggle}
+      title={movie.isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+    >
+      {#if movie.isFavorite}
+        <svg class="h-5 w-5 fill-current text-red-500" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span class="text-red-500">Favorita</span>
+      {:else}
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span class="text-slate-500">Marcar favorita</span>
+      {/if}
+    </button>
+
+    <!-- Rating con estrellas -->
+    <div class="flex items-center gap-0.5" title="Calificar película">
+      {#each Array(5) as _, i}
+        {@const starRating = i + 1}
+        {@const isFilled = movie.rating !== undefined && starRating <= movie.rating}
+        <button
+          type="button"
+          class="focus:outline-none"
+          onclick={() => handleRate(starRating)}
+          aria-label={`Calificar con ${starRating} estrellas`}
+        >
+          {#if isFilled}
+            <span class="text-yellow-400">⭐</span>
+          {:else}
+            <span class="text-slate-300">☆</span>
+          {/if}
+        </button>
+      {/each}
     </div>
 
     {#if showActions}
